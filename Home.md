@@ -1,1 +1,1 @@
-# Welcome to the Liferay wiki!
+## Welcome to the Liferay wiki!
