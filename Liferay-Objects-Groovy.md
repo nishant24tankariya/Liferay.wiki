@@ -4,15 +4,15 @@
 import com.liferay.object.service.ObjectDefinitionLocalServiceUtil
 import com.liferay.object.service.ObjectEntryLocalServiceUtil
 
-def companyId = 90164389182302L
-def groupId = 1595990
-def objectDefinitionERC = "EVENT_REGISTRATION"
+def companyId = 0
+def groupId = 0
+def objectDefinitionERC = ""
 
 def eventRegistrationObjectDefinition = ObjectDefinitionLocalServiceUtil
-		.getObjectDefinitionByExternalReferenceCode(, companyId)
+	.getObjectDefinitionByExternalReferenceCode(objectDefinitionERC, companyId)
 
 def objectEntries = ObjectEntryLocalServiceUtil.getObjectEntries(
-		groupId, eventRegistrationObjectDefinition.getObjectDefinitionId(), -1, -1)
+	groupId, eventRegistrationObjectDefinition.getObjectDefinitionId(), -1, -1)
 
 for (def objectEntry : objectEntries) {
 	ObjectEntryLocalServiceUtil.deleteObjectEntry(objectEntry)
