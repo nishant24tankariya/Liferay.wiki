@@ -18,3 +18,18 @@ for (def objectEntry : objectEntries) {
 	ObjectEntryLocalServiceUtil.deleteObjectEntry(objectEntry)
 }
 ```
+
+## Showing categories in Liferay object's detail page using information template
+
+```freemarker
+<#if (ObjectEntry_objectEntryId.getData())??>
+  <#assign student=restClient.get("/c/students/${ObjectEntry_objectEntryId.getData()}?restrictFields=actions") />
+  <#if student?has_content>
+    <ul>
+      <#list student.taxonomyCategoryBriefs as category>
+        <li>${category.taxonomyCategoryName}</li>
+      </#list>
+    </ul>
+  </#if>
+</#if>
+```
