@@ -53,7 +53,7 @@ def roleUserIds = UserLocalServiceUtil.getRoleUserIds(role.getRoleId(), RoleCons
 
 def dslQuery = DSLQueryFactoryUtil.select()
 	.from(KaleoTaskAssignmentInstanceTable.INSTANCE)
-	.where(KaleoTaskAssignmentInstanceTable.INSTANCE.kaleoTaskName.eq())
+	.where(KaleoTaskAssignmentInstanceTable.INSTANCE.kaleoTaskName.eq(WORKFLOW_TRANSITION_NAME))
 	.orderBy(KaleoTaskAssignmentInstanceTable.INSTANCE.createDate.descending())
 	.limit(0, 1)
 
