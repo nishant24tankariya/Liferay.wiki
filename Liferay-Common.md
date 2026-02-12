@@ -1,3 +1,4 @@
+### Read last specified lines of Liferay logs
 ```groovy
 import java.io.File
 import java.util.LinkedList
