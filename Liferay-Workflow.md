@@ -19,3 +19,43 @@ def workflowInstance = WorkflowInstanceManagerUtil.getWorkflowInstance(PortalUti
 WorkflowTaskManagerUtil.assignWorkflowTaskToUser(PortalUtil.getDefaultCompanyId(), currentUserId, workflowtaskId, assigneeUserId, null, null, workflowInstance.getWorkflowContext())
 
 ```
+
+## Workflow Round Robin Script Assignment
+
+```groovy
+import com.liferay.portal.kernel.service.UserLocalServiceUtil
+import com.liferay.portal.kernel.service.RoleLocalServiceUtil
+import com.liferay.portal.kernel.model.role.RoleConstants
+import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil
+import com.liferay.portal.workflow.kaleo.model.KaleoTaskAssignmentInstanceTable
+import com.liferay.portal.workflow.kaleo.service.KaleoTaskAssignmentInstanceLocalServiceUtil
+
+def ROLE_NAME = ""
+def WORKFLOW_TRANSITION_NAME = ""
+
+def role = RoleLocalServiceUtil.getRole(companyId, ROLE_NAME)
+
+def roleUserIds = UserLocalServiceUtil.getRoleUserIds(role.getRoleId(), RoleConstants.TYPE_REGULAR)
+
+def dslQuery = DSLQueryFactoryUtil.select()
+	.from(KaleoTaskAssignmentInstanceTable.INSTANCE)
+	.where(KaleoTaskAssignmentInstanceTable.INSTANCE.kaleoTaskName.eq(WORKFLOW_TRANSITION_NAME))
+	.orderBy(KaleoTaskAssignmentInstanceTable.INSTANCE.createDate.descending())
+	.limit(0, 1)
+
+def assignmentRequests = KaleoTaskAssignmentInstanceLocalServiceUtil.dslQuery(dslQuery)
+
+def userIdIndex = 0;
+
+if (assignmentRequests != null && assignmentRequests.size() > 0) {
+	def kaleoUserId = assignmentRequests.get(0).getCurrentAssigneeClassPK()
+
+	def idx = roleUserIds.findIndexOf { it == kaleoUserId }
+
+	if (idx != -1 && idx < roleUserIds.size() - 1) {
+		userIdIndex = idx + 1
+	}
+}
+
+userId = roleUserIds[userIdIndex]
+```
