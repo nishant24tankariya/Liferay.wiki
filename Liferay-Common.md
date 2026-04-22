@@ -1,9 +1,13 @@
 ### Read last specified lines of Liferay logs
 ```groovy
 import java.io.File
+import java.time.format.DateTimeFormatter
+import java.time.LocalDateTime
 import java.util.LinkedList
 
-File file = new File("logs/liferay.2026-02-10.log")
+String today = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+
+File file = new File("logs/liferay.${today}.log")
 int linesToRead = 1000
 
 LinkedList<String> buffer = new LinkedList<>()
