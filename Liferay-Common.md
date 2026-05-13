@@ -1,4 +1,4 @@
-### Read last specified lines of Liferay logs
+## Read last specified lines of Liferay logs
 ```groovy
 import java.io.File
 import java.time.format.DateTimeFormatter
@@ -21,5 +21,91 @@ file.eachLine { String line ->
 
 buffer.each { String line ->
     println line
+}
+```
+
+## Make private page to public
+```groovy
+import com.liferay.portal.kernel.model.Group
+import com.liferay.portal.kernel.model.Layout
+import com.liferay.portal.kernel.model.LayoutConstants
+import com.liferay.portal.kernel.model.LayoutFriendlyURL
+import com.liferay.portal.kernel.service.GroupLocalServiceUtil
+import com.liferay.portal.kernel.service.LayoutLocalServiceUtil
+import com.liferay.portal.kernel.service.LayoutFriendlyURLLocalServiceUtil
+import com.liferay.portal.kernel.service.ServiceContext
+
+long TARGET_GROUP_ID = 0L
+boolean DRY_RUN = true
+
+def log = { String msg -> out.println("[${new Date().format('HH:mm:ss')}] ${msg}") }
+
+def updateFriendlyURLs = { Layout layout ->
+    List<LayoutFriendlyURL> friendlyURLs = LayoutFriendlyURLLocalServiceUtil.getLayoutFriendlyURLs(layout.getPlid())
+
+    friendlyURLs.each { LayoutFriendlyURL friendlyURL ->
+        friendlyURL.setPrivateLayout(false)
+        LayoutFriendlyURLLocalServiceUtil.updateLayoutFriendlyURL(friendlyURL)
+    }
+
+    log("    [FRIENDLY-URL] Updated ${friendlyURLs.size()} friendly URL record(s) for plid=${layout.getPlid()}")
+}
+
+def convertPrivateToPublic = { long groupId ->
+    List<Layout> privateLayouts = LayoutLocalServiceUtil.getLayouts(groupId, true)
+
+    if (!privateLayouts) {
+        log("  → No private pages found for groupId=${groupId}")
+        return 0
+    }
+
+    log("  → Found ${privateLayouts.size()} private page(s) for groupId=${groupId}")
+
+    int converted = 0
+
+    privateLayouts.each { Layout layout ->
+        try {
+            String pageInfo = "  Page: [layoutId=${layout.getLayoutId()}, " +
+                              "plid=${layout.getPlid()}, " +
+                              "friendlyURL=${layout.getFriendlyURL()}, " +
+                              "name=${layout.getName(Locale.ENGLISH)}]"
+
+            if (DRY_RUN) {
+                log("  [DRY-RUN] Would convert${pageInfo}")
+            } else {
+                layout.setPrivateLayout(false)
+                LayoutLocalServiceUtil.updateLayout(layout)
+                updateFriendlyURLs(layout)
+
+                Layout draftLayout = LayoutLocalServiceUtil.fetchDraftLayout(layout.getPlid())
+
+                if (draftLayout != null) {
+                    draftLayout.setPrivateLayout(false)
+                    LayoutLocalServiceUtil.updateLayout(draftLayout)
+                    updateFriendlyURLs(draftLayout)
+
+                    log("  [CONVERTED DRAFT]  Page: [layoutId=${draftLayout.getLayoutId()}, " +
+                        "plid=${draftLayout.getPlid()}, " +
+                        "friendlyURL=${draftLayout.getFriendlyURL()}]")
+                }
+
+                log("  [CONVERTED]${pageInfo}")
+                converted++
+            }
+        } catch (Exception e) {
+            log("  [ERROR] Failed to convert layoutId=${layout.getLayoutId()}: ${e.getMessage()}")
+        }
+    }
+
+    return converted
+}
+
+log("Processing groupId=${TARGET_GROUP_ID}...")
+int totalConverted = convertPrivateToPublic(TARGET_GROUP_ID)
+
+if (DRY_RUN) {
+    log("DRY-RUN complete. No changes were made.")
+} else {
+    log("Done. Total pages converted: ${totalConverted}")
 }
 ```
