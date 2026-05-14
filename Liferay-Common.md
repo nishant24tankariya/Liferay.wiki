@@ -24,6 +24,34 @@ buffer.each { String line ->
 }
 ```
 
+
+## Using Liferay predicate in groovy script
+```groovy
+import com.liferay.object.constants.ObjectDefinitionConstants
+import com.liferay.object.rest.filter.factory.FilterFactory
+import com.liferay.petra.sql.dsl.expression.Predicate
+import com.liferay.portal.kernel.module.util.SystemBundleUtil
+
+import org.osgi.framework.FrameworkUtil
+import org.osgi.util.tracker.ServiceTracker
+
+String filterString = "(filter.factory.key=" + ObjectDefinitionConstants.STORAGE_TYPE_DEFAULT + ")"
+
+def osgiFilter = FrameworkUtil.createFilter(filterString)
+
+def tracker = new ServiceTracker<>(SystemBundleUtil.getBundleContext(), osgiFilter, null)
+tracker.open()
+
+FilterFactory<Predicate> filterFactory = tracker.getService()
+
+def objectDefinition = // Get object definition here...
+
+Predicate predicate = filterFactory.create("roleName eq 'test'", objectDefinition)
+
+tracker.close()
+```
+
+
 ## Make private page to public
 ```groovy
 import com.liferay.portal.kernel.model.Group
